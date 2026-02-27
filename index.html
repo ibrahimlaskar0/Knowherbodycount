@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Know Her Body Count</title>
+  <meta name="description" content="Drop her Instagram URL. We'll scan her followers, analyze the pics, and estimate her body count." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f0ede8;
+      --black: #111;
+      --red: #e02020;
+      --mono: 'Space Mono', monospace;
+      --display: 'Bebas Neue', sans-serif;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--black);
+      font-family: var(--mono);
+      min-height: 100vh;
+    }
+
+    /* ─── PAGES ─── */
+    .page { display: none; width: 100%; min-height: 100vh; flex-direction: column; align-items: center; }
+    .page.active { display: flex; }
+
+    /* ════════════════════════════════════════
+       HOME PAGE
+    ════════════════════════════════════════ */
+    #home {
+      padding: 60px 20px 40px;
+      gap: 0;
+    }
+
+    .site-title {
+      font-family: var(--display);
+      font-size: clamp(42px, 8vw, 96px);
+      letter-spacing: 2px;
+      text-align: center;
+      line-height: 1;
+      margin-bottom: 18px;
+    }
+
+    .tagline {
+      font-family: var(--mono);
+      font-size: clamp(11px, 1.8vw, 14px);
+      text-align: center;
+      color: #444;
+      max-width: 520px;
+      line-height: 1.6;
+      margin-bottom: 36px;
+    }
+
+    /* Tool box */
+    .tool-box {
+      display: flex;
+      gap: 0;
+      width: 100%;
+      max-width: 640px;
+      margin-bottom: 28px;
+    }
+
+    #url-input {
+      flex: 1;
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 14px 16px;
+      border: 2px solid var(--black);
+      border-right: none;
+      background: #fff;
+      outline: none;
+      color: var(--black);
+    }
+
+    #url-input::placeholder { color: #999; }
+
+    #check-btn {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 14px 22px;
+      background: var(--black);
+      color: #fff;
+      border: 2px solid var(--black);
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    #check-btn:hover { background: var(--red); border-color: var(--red); }
+
+    /* Avatars + counter */
+    .social-proof {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 52px;
+    }
+
+    .avatars {
+      display: flex;
+    }
+
+    .avatars img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--bg);
+      margin-left: -10px;
+      object-fit: cover;
+      background: #ccc;
+    }
+
+    .avatars img:first-child { margin-left: 0; }
+
+    .proof-text {
+      font-size: 12px;
+      color: #555;
+    }
+
+    .proof-text strong { color: var(--black); }
+
+    /* ─── Marquee ─── */
+    .marquee-section { width: 100%; overflow: hidden; position: relative; }
+
+    .marquee-label {
+      font-family: var(--display);
+      font-size: clamp(18px, 3vw, 24px);
+      letter-spacing: 2px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .marquee-row {
+      display: flex;
+      width: max-content;
+      gap: 12px;
+      margin-bottom: 12px;
+      will-change: transform;
+    }
+
+    .marquee-row.left  { animation: scrollLeft  28s linear infinite; }
+    .marquee-row.right { animation: scrollRight 28s linear infinite; }
+
+    @keyframes scrollLeft  { from { transform: translateX(0); }    to { transform: translateX(-50%); } }
+    @keyframes scrollRight { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+
+    .card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border: 1.5px solid #d0cdc9;
+      padding: 8px 14px;
+      border-radius: 4px;
+      white-space: nowrap;
+      min-width: 180px;
+      cursor: default;
+    }
+
+    .card-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #ddd;
+      flex-shrink: 0;
+    }
+
+    .card-handle {
+      font-size: 12px;
+      color: var(--black);
+    }
+
+    /* Footer */
+    .home-footer {
+      margin-top: auto;
+      padding-top: 40px;
+      padding-bottom: 20px;
+      text-align: center;
+    }
+
+    .secret-link {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: #666;
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    .secret-link:hover { color: var(--red); }
+
+    /* ════════════════════════════════════════
+       LOADING PAGE
+    ════════════════════════════════════════ */
+    #loading {
+      justify-content: center;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .loading-title {
+      font-family: var(--display);
+      font-size: clamp(32px, 6vw, 64px);
+      letter-spacing: 2px;
+      text-align: center;
+    }
+
+    .spinner-wrap {
+      position: relative;
+      width: 110px;
+      height: 110px;
+    }
+
+    .spinner-svg {
+      transform: rotate(-90deg);
+    }
+
+    .spinner-bg {
+      fill: none;
+      stroke: #ddd;
+      stroke-width: 8;
+    }
+
+    .spinner-arc {
+      fill: none;
+      stroke: var(--red);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 283;
+      stroke-dashoffset: 283;
+      transition: stroke-dashoffset 0.4s linear;
+    }
+
+    .spinner-pct {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 22px;
+    }
+
+    .loading-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 260px;
+    }
+
+    .loading-steps li {
+      font-size: 13px;
+      color: #aaa;
+      padding-left: 20px;
+      position: relative;
+    }
+
+    .loading-steps li::before {
+      content: '○';
+      position: absolute;
+      left: 0;
+      color: #bbb;
+    }
+
+    .loading-steps li.done {
+      color: var(--black);
+    }
+
+    .loading-steps li.done::before {
+      content: '●';
+      color: var(--red);
+    }
+
+    .loading-steps li.active {
+      color: var(--black);
+    }
+
+    .loading-steps li.active::before {
+      content: '◑';
+      color: var(--red);
+    }
+
+    /* ════════════════════════════════════════
+       RESULTS PAGE
+    ════════════════════════════════════════ */
+    #results {
+      padding: 60px 20px 40px;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .results-title {
+      font-family: var(--display);
+      font-size: clamp(32px, 6vw, 64px);
+      letter-spacing: 2px;
+      text-align: center;
+    }
+
+    .results-line {
+      font-family: var(--mono);
+      font-size: clamp(12px, 2vw, 15px);
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    .results-count {
+      color: var(--red);
+      font-weight: 700;
+      font-size: 1.25em;
+    }
+
+    /* Graph card */
+    .graph-card {
+      background: #fff;
+      border: 2.5px solid var(--black);
+      padding: 20px;
+      width: 100%;
+      max-width: 580px;
+      position: relative;
+    }
+
+    .graph-canvas-wrap {
+      position: relative;
+    }
+
+    canvas#bell-curve {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .graph-watermark {
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #bbb;
+      margin-top: 8px;
+    }
+
+    .back-link {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--black);
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    .back-link:hover { color: var(--red); }
+  </style>
+</head>
+<body>
+
+  <!-- ══════════════ HOME ══════════════ -->
+  <section id="home" class="page active">
+    <h1 class="site-title">KNOW HER BODY COUNT</h1>
+    <p class="tagline">Drop her Instagram URL. We'll scan her followers, analyze the pics, and estimate her body count.</p>
+
+    <div class="tool-box">
+      <input id="url-input" type="text" placeholder="paste-her-instagram-url" autocomplete="off" spellcheck="false" />
+      <button id="check-btn">CHECK IT</button>
+    </div>
+
+    <div class="social-proof">
+      <div class="avatars" id="avatar-row">
+        <!-- filled by JS -->
+      </div>
+      <p class="proof-text">+<strong id="check-counter">1,802</strong> girls checked</p>
+    </div>
+
+    <!-- Marquee -->
+    <div class="marquee-section">
+      <p class="marquee-label">RECENTLY CHECKED</p>
+      <div id="marquee1" class="marquee-row left"></div>
+      <div id="marquee2" class="marquee-row right"></div>
+    </div>
+
+    <footer class="home-footer">
+      <button class="secret-link" onclick="alert('Premium feature coming soon!')">Want to check secretly?</button>
+    </footer>
+  </section>
+
+  <!-- ══════════════ LOADING ══════════════ -->
+  <section id="loading" class="page">
+    <h2 class="loading-title">ANALYZING...</h2>
+
+    <div class="spinner-wrap">
+      <svg class="spinner-svg" width="110" height="110" viewBox="0 0 110 110">
+        <circle class="spinner-bg" cx="55" cy="55" r="45" />
+        <circle class="spinner-arc" id="spinner-arc" cx="55" cy="55" r="45" />
+      </svg>
+      <div class="spinner-pct" id="spinner-pct">0%</div>
+    </div>
+
+    <ul class="loading-steps" id="loading-steps">
+      <li data-step="0">Scanning followers...</li>
+      <li data-step="1">Analyzing tagged photos...</li>
+      <li data-step="2">Cross-referencing DMs...</li>
+      <li data-step="3">Calculating body count...</li>
+    </ul>
+  </section>
+
+  <!-- ══════════════ RESULTS ══════════════ -->
+  <section id="results" class="page">
+    <h2 class="results-title">BODY COUNT CHECKER</h2>
+    <p class="results-line" id="results-line"><!-- filled by JS --></p>
+    <div class="graph-card">
+      <div class="graph-canvas-wrap">
+        <canvas id="bell-curve" width="540" height="260"></canvas>
+      </div>
+      <p class="graph-watermark">knowherbodycount.xyz</p>
+    </div>
+    <button class="back-link" id="back-btn">← Check another</button>
+  </section>
+
+<script>
+// ─── Avatar colour placeholders ───────────────────────
+const AVATAR_COLORS = ['#f4a','#c8f','#4cf','#f84','#8f4','#fa0','#a4f','#4fa'];
+function makeAvatar(color) {
+  const img = document.createElement('div');
+  img.style.cssText = `width:34px;height:34px;border-radius:50%;border:2px solid var(--bg);background:${color};margin-left:-10px;display:inline-block;`;
+  return img;
+}
+
+// Fill avatar row
+const avatarRow = document.getElementById('avatar-row');
+AVATAR_COLORS.slice(0, 6).forEach((c, i) => {
+  const el = makeAvatar(c);
+  if (i === 0) el.style.marginLeft = '0';
+  avatarRow.appendChild(el);
+});
+
+// ─── Counter ──────────────────────────────────────────
+let counterVal = 1802;
+setInterval(() => {
+  if (Math.random() < 0.3) {
+    counterVal += Math.floor(Math.random() * 3) + 1;
+    document.getElementById('check-counter').textContent = counterVal.toLocaleString();
+  }
+}, 4000);
+
+// ─── Marquee Data ─────────────────────────────────────
+const handles = [
+  '@mina.deluxx','@sabrina_k','@jessicaaa','@laurengray','@taylorsworld',
+  '@brittany.m','@sofiana_','@hailey_b','@evelyn.rose','@nicky.lex',
+  '@chloefit','@madison_xo','@amelie.fr','@grace.ann','@vivianna_','@zoe.rae',
+  '@nataliaxo','@livvy.d','@paige.t','@mia_official','@kira.belle','@sara.m',
+  '@tiffany.j','@lexa.w','@demi.official','@ashley_v','@cameron.b'
+];
+
+const makeCard = (handle) => {
+  const color = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
+  return `<div class="card">
+    <div class="card-avatar" style="background:${color}"></div>
+    <span class="card-handle">${handle}</span>
+  </div>`;
+};
+
+function fillMarquee(id, items) {
+  const el = document.getElementById(id);
+  // double the items for seamless loop
+  const html = [...items, ...items].map(makeCard).join('');
+  el.innerHTML = html;
+}
+
+// Split handles
+const half = Math.ceil(handles.length / 2);
+fillMarquee('marquee1', handles.slice(0, half));
+fillMarquee('marquee2', handles.slice(half));
+
+// ─── Page Navigation ──────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ─── Loading Simulation ───────────────────────────────
+const STEPS = ['Scanning followers...','Analyzing tagged photos...','Cross-referencing DMs...','Calculating body count...'];
+const STEP_DURATION = 1800; // ms per step
+let currentHandle = '';
+
+function runLoading(handle) {
+  currentHandle = handle.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\//g, '').trim();
+  if (!currentHandle) currentHandle = 'unknown';
+  if (!currentHandle.startsWith('@')) currentHandle = '@' + currentHandle;
+
+  showPage('loading');
+
+  const arc = document.getElementById('spinner-arc');
+  const pct = document.getElementById('spinner-pct');
+  const steps = document.querySelectorAll('#loading-steps li');
+  const circumference = 2 * Math.PI * 45;
+
+  steps.forEach(s => { s.className = ''; });
+
+  let progress = 0;
+  let stepIdx = 0;
+  const totalDuration = STEP_DURATION * STEPS.length;
+  const interval = 60;
+  let elapsed = 0;
+
+  steps[0].className = 'active';
+
+  const timer = setInterval(() => {
+    elapsed += interval;
+    progress = Math.min(elapsed / totalDuration, 1);
+
+    const pctVal = Math.round(progress * 100);
+    pct.textContent = pctVal + '%';
+    arc.style.strokeDashoffset = circumference * (1 - progress);
+
+    const newStep = Math.floor(progress * STEPS.length);
+    if (newStep !== stepIdx && newStep < STEPS.length) {
+      steps[stepIdx].className = 'done';
+      stepIdx = newStep;
+      steps[stepIdx].className = 'active';
+    }
+
+    if (progress >= 1) {
+      clearInterval(timer);
+      steps.forEach(s => s.className = 'done');
+      setTimeout(showResults, 400);
+    }
+  }, interval);
+}
+
+// ─── Results ──────────────────────────────────────────
+const RANKS = [
+  { max: 3,  label: 'Pure Angel', pct: 5 },
+  { max: 7,  label: 'Standard',   pct: 30 },
+  { max: 12, label: 'Average',    pct: 50 },
+  { max: 20, label: 'Experienced',pct: 65 },
+  { max: 30, label: 'Top 20%',    pct: 80 },
+  { max: 40, label: 'Menace',     pct: 90 },
+  { max: 999,label: 'Menace (Bottom 10%)', pct: 97 },
+];
+
+let generatedCount = 0;
+
+function generateCount(handle) {
+  // deterministic-ish based on handle chars
+  let seed = 0;
+  for (let c of handle) seed += c.charCodeAt(0);
+  seed = (seed * 9301 + 49297) % 233280;
+  const rnd = seed / 233280;
+  // skewed distribution: most 2-15, some up to 40, rare > 40
+  const raw = Math.pow(rnd, 0.7) * 50;
+  return Math.max(1, Math.round(raw));
+}
+
+function getRank(n) {
+  for (let r of RANKS) if (n <= r.max) return r;
+  return RANKS[RANKS.length - 1];
+}
+
+function showResults() {
+  generatedCount = generateCount(currentHandle);
+  const rank = getRank(generatedCount);
+
+  document.getElementById('results-line').innerHTML =
+    `${currentHandle}'s estimated body count: <span class="results-count">${generatedCount}</span> - ${rank.label}`;
+
+  drawBellCurve(generatedCount, rank.pct);
+  showPage('results');
+}
+
+// ─── Bell Curve Canvas ────────────────────────────────
+function drawBellCurve(count, percentilePos) {
+  const canvas = document.getElementById('bell-curve');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  const PAD = { left: 42, right: 20, top: 20, bottom: 38 };
+  const plotW = W - PAD.left - PAD.right;
+  const plotH = H - PAD.top - PAD.bottom;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, W, H);
+
+  // Bell curve (log-normal PDF, skewed right)
+  const mu = 2.2;
+  const sigma = 0.8;
+  const xMax = 60;
+
+  function pdf(x) {
+    if (x <= 0) return 0;
+    const lx = Math.log(x);
+    return (1 / (x * sigma * Math.sqrt(2 * Math.PI))) * Math.exp(-0.5 * ((lx - mu) / sigma) ** 2);
+  }
+
+  // compute normalised y
+  let maxPdf = 0;
+  for (let i = 0; i <= 200; i++) {
+    const v = pdf((i / 200) * xMax);
+    if (v > maxPdf) maxPdf = v;
+  }
+
+  const toX = (v) => PAD.left + (v / xMax) * plotW;
+  const toY = (v) => PAD.top + plotH - (v / maxPdf) * plotH;
+
+  // Gradient fill
+  const grad = ctx.createLinearGradient(0, PAD.top, 0, PAD.top + plotH);
+  grad.addColorStop(0, 'rgba(224,32,32,0.35)');
+  grad.addColorStop(1, 'rgba(224,32,32,0.02)');
+
+  ctx.beginPath();
+  ctx.moveTo(toX(0), toY(0));
+  for (let i = 1; i <= 200; i++) {
+    const xv = (i / 200) * xMax;
+    ctx.lineTo(toX(xv), toY(pdf(xv)));
+  }
+  ctx.lineTo(toX(xMax), toY(0));
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Curve line
+  ctx.beginPath();
+  ctx.moveTo(toX(0.3), toY(pdf(0.3)));
+  for (let i = 2; i <= 200; i++) {
+    const xv = (i / 200) * xMax;
+    ctx.lineTo(toX(xv), toY(pdf(xv)));
+  }
+  ctx.strokeStyle = '#e02020';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Axes
+  ctx.strokeStyle = '#ccc';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(PAD.left, PAD.top + plotH);
+  ctx.lineTo(PAD.left + plotW, PAD.top + plotH);
+  ctx.stroke();
+
+  // X ticks
+  ctx.fillStyle = '#888';
+  ctx.font = '11px Space Mono, monospace';
+  ctx.textAlign = 'center';
+  [0, 10, 20, 30, 40, 50, 60].forEach(v => {
+    const x = toX(v);
+    ctx.beginPath();
+    ctx.moveTo(x, PAD.top + plotH);
+    ctx.lineTo(x, PAD.top + plotH + 5);
+    ctx.strokeStyle = '#ccc';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillText(v, x, PAD.top + plotH + 18);
+  });
+
+  // Dot position — map percentilePos (1–99) to x value
+  const dotX = (percentilePos / 100) * xMax;
+  const dotY_val = pdf(dotX);
+  const canvasDotX = toX(dotX);
+  const canvasDotY = toY(dotY_val);
+
+  // Dot
+  ctx.beginPath();
+  ctx.arc(canvasDotX, canvasDotY, 7, 0, 2 * Math.PI);
+  ctx.fillStyle = '#e02020';
+  ctx.fill();
+}
+
+// ─── Event Listeners ──────────────────────────────────
+document.getElementById('check-btn').addEventListener('click', () => {
+  const val = document.getElementById('url-input').value.trim();
+  if (!val) { document.getElementById('url-input').focus(); return; }
+  runLoading(val);
+});
+
+document.getElementById('url-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') document.getElementById('check-btn').click();
+});
+
+document.getElementById('back-btn').addEventListener('click', () => {
+  document.getElementById('url-input').value = '';
+  showPage('home');
+});
+</script>
+</body>
+</html>
