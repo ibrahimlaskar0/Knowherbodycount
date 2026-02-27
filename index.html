@@ -445,14 +445,16 @@ AVATAR_COLORS.slice(0, 6).forEach((c, i) => {
   avatarRow.appendChild(el);
 });
 
-// ─── Counter ──────────────────────────────────────────
-let counterVal = 1802;
-setInterval(() => {
-  if (Math.random() < 0.3) {
-    counterVal += Math.floor(Math.random() * 3) + 1;
-    document.getElementById('check-counter').textContent = counterVal.toLocaleString();
-  }
-}, 4000);
+// ─── Counter (persists in localStorage, increments on every real check) ──
+const COUNTER_KEY = 'khbc_total_checks';
+let counterVal = parseInt(localStorage.getItem(COUNTER_KEY) || '1802', 10);
+document.getElementById('check-counter').textContent = counterVal.toLocaleString();
+
+function bumpCounter() {
+  counterVal += 1;
+  localStorage.setItem(COUNTER_KEY, counterVal);
+  document.getElementById('check-counter').textContent = counterVal.toLocaleString();
+}
 
 // ─── Marquee Data ─────────────────────────────────────
 const handles = [
@@ -541,25 +543,36 @@ function runLoading(handle) {
 
 // ─── Results ──────────────────────────────────────────
 const RANKS = [
-  { max: 3,  label: 'Pure Angel', pct: 5 },
-  { max: 7,  label: 'Standard',   pct: 30 },
-  { max: 12, label: 'Average',    pct: 50 },
-  { max: 20, label: 'Experienced',pct: 65 },
-  { max: 30, label: 'Top 20%',    pct: 80 },
-  { max: 40, label: 'Menace',     pct: 90 },
+  { max: 3,  label: 'Pure Angel',    pct: 4  },
+  { max: 7,  label: 'Standard',      pct: 25 },
+  { max: 12, label: 'Average',       pct: 48 },
+  { max: 20, label: 'Experienced',   pct: 65 },
+  { max: 30, label: 'Top 20%',       pct: 80 },
+  { max: 40, label: 'Menace',        pct: 90 },
   { max: 999,label: 'Menace (Bottom 10%)', pct: 97 },
 ];
 
 let generatedCount = 0;
 
-function generateCount(handle) {
-  // deterministic-ish based on handle chars
-  let seed = 0;
-  for (let c of handle) seed += c.charCodeAt(0);
-  seed = (seed * 9301 + 49297) % 233280;
-  const rnd = seed / 233280;
-  // skewed distribution: most 2-15, some up to 40, rare > 40
-  const raw = Math.pow(rnd, 0.7) * 50;
+/*
+  HOW THE BODY COUNT IS GENERATED
+  ─────────────────────────────────
+  We use a weighted random number that mimics a realistic right-skewed
+  distribution (log-normal), so most results land between 2–15 and
+  extreme numbers are rare — just like the bell curve on the results page.
+
+  Steps:
+  1. Pick a random value between 0 and 1.
+  2. Apply a power curve (exponent < 1) to push most values toward the
+     lower end of the range — producing a realistic skewed distribution.
+  3. Scale to a max of ~55 and round to the nearest whole number.
+  4. A new random number is generated every single check — same URL
+     entered twice will give different results.
+*/
+function generateCount() {
+  const rnd = Math.random();          // truly random 0–1
+  const skewed = Math.pow(rnd, 1.8);  // squeeze most values low (log-normal feel)
+  const raw = skewed * 55;            // scale to max ~55
   return Math.max(1, Math.round(raw));
 }
 
@@ -569,7 +582,8 @@ function getRank(n) {
 }
 
 function showResults() {
-  generatedCount = generateCount(currentHandle);
+  bumpCounter();                      // +1 to the live checked counter
+  generatedCount = generateCount();   // new random number every check
   const rank = getRank(generatedCount);
 
   document.getElementById('results-line').innerHTML =
